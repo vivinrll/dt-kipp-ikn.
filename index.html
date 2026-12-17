@@ -3,85 +3,179 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KIPP IKN Digital Twin</title>
+<title>Digital Twin KIPP IKN</title>
 <script>window.CESIUM_BASE_URL = "https://cdn.jsdelivr.net/npm/cesium@1.119.0/Build/Cesium/";</script>
 <script src="https://cdn.jsdelivr.net/npm/cesium@1.119.0/Build/Cesium/Cesium.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.119.0/Build/Cesium/Widgets/widgets.css">
 <style>
-  html, body, #map { margin:0; width:100%; height:100%; overflow:hidden; font-family:sans-serif }
-  #panel { position:absolute; top:10px; left:10px; background:#fff; padding:12px; border-radius:8px; font-size:14px; width:210px; max-height:calc(100vh - 40px); overflow:auto }
-  #panel label { display:block; margin:4px 0 }
-  #env { position:absolute; top:50px; right:10px; background:#fff; padding:12px; border-radius:8px; font-size:13px; width:280px; max-height:80vh; overflow:auto }
-  #env svg { width:100%; height:90px; background:#f4f4f4 }
-  #env { display:none; top:auto; bottom:35px; max-height:60vh }
-  #panel hr { border:0; border-top:1px solid #ddd; margin:8px 0 }
-  #legenda { font-size:12px; margin-top:4px }
-  #legenda .bar { height:10px; border-radius:3px; margin:2px 0 }
-  #legenda .lbl { display:flex; justify-content:space-between }
-
+:root{--card:rgba(11,16,26,.92);--line:#1f2a3d;--txt:#e5e7eb;--mut:#8a94a6;--acc:#3b82f6}
+html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#000;color:var(--txt)}
+#map{position:absolute;inset:0}
+.card{position:absolute;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;box-shadow:0 8px 24px rgba(0,0,0,.4);box-sizing:border-box;z-index:5}
+#hdr{top:10px;left:10px;right:10px;height:56px;display:flex;align-items:center;gap:12px;padding:0 14px}
+.logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#6366f1,#3b82f6);display:grid;place-items:center;font-weight:700}
+.ttl b{display:block;font-size:15px}
+.ttl small{color:var(--mut);font-size:11px}
+.live{font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid #16a34a;color:#4ade80}
+.clock{font-weight:600;font-size:15px;margin-left:8px}
+.grow{flex:1}
+.koor{font-size:11px;color:var(--mut);white-space:nowrap}
+.hbtn{background:#162238;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:13px}
+.hbtn:hover{background:#1f3152}
+#panel{top:78px;left:10px;width:300px;max-height:calc(100vh - 300px);overflow:auto}
+#env{top:78px;right:10px;width:300px;max-height:calc(100vh - 300px);overflow:auto}
+#tl{left:10px;right:10px;bottom:10px;height:190px;overflow:hidden}
+.tabs{display:flex;gap:4px;background:#0f1828;border-radius:10px;padding:4px;margin-bottom:8px}
+.tab{flex:1;text-align:center;padding:7px 0;border-radius:8px;cursor:pointer;color:var(--mut);font-size:13px}
+.tab.on{background:#1f3a66;color:#fff}
+.sec{display:none}
+.sec.on{display:block}
+.lbl{font-size:11px;letter-spacing:.08em;color:var(--mut);text-transform:uppercase;margin:12px 0 6px}
+.lbl:first-child{margin-top:2px}
+.sw{display:flex;justify-content:space-between;align-items:center;padding:6px 0;font-size:13px;cursor:pointer}
+.sw input,.rd input{accent-color:var(--acc)}
+.sw input{appearance:none;width:36px;height:20px;border-radius:12px;background:#374151;position:relative;margin:0;cursor:pointer;transition:.2s}
+.sw input::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:.2s}
+.sw input:checked{background:var(--acc)}
+.sw input:checked::after{left:19px}
+.rd{display:block;padding:4px 0;font-size:13px;cursor:pointer}
+.seg{display:flex;background:#0f1828;border-radius:10px;padding:3px;gap:3px}
+.seg button{flex:1;background:none;border:0;color:var(--mut);padding:6px 0;border-radius:8px;cursor:pointer;font-size:13px}
+.seg button.on{background:#1f3a66;color:#fff}
+.inp{width:100%;box-sizing:border-box;background:#0f1828;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:13px;margin:4px 0}
+.btn{width:100%;margin-top:8px;background:#162238;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px;cursor:pointer;font-size:13px}
+.btn:hover{background:#1f3152}
+.mut{color:var(--mut);font-size:12px}
+.err{color:#f87171;font-size:12px;min-height:14px}
+input[type=range]{accent-color:var(--acc)}
+#legenda{font-size:12px;margin-top:4px}
+#legenda .bar{height:10px;border-radius:4px;margin:4px 0}
+#legenda .lb{display:flex;justify-content:space-between}
+.row{display:flex;justify-content:space-between;padding:4px 0;font-size:13px;border-bottom:1px solid #15202f}
+.row span{color:var(--mut)}
+.wtop{display:flex;align-items:center;gap:10px;margin:4px 0 8px}
+.ikon{font-size:34px}
+.suhu{font-size:34px;font-weight:600}
+.aqi{display:flex;align-items:center;gap:8px;margin:4px 0}
+.aqinum{font-size:30px;font-weight:600}
+.badge{margin-left:auto;font-size:11px;padding:3px 9px;border-radius:999px;color:#000;font-weight:600}
+.bar{position:relative;height:8px;border-radius:6px;background:linear-gradient(90deg,#22c55e,#eab308,#f97316,#ef4444,#a855f7);margin:8px 0 10px}
+.bar i{position:absolute;top:-4px;width:3px;height:16px;background:#fff;border-radius:2px;left:0}
+.tlhead{display:flex;align-items:center;gap:10px;font-size:13px;margin-bottom:6px}
+.leg{margin-left:auto;font-size:12px;color:var(--mut)}
+.leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 4px 0 10px}
+.tlgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.tlgrid svg{width:100%;height:90px;display:block;background:#0f1828;border-radius:6px}
+.tlgrid div div{font-size:12px;color:var(--mut);margin-bottom:2px}
+#status{font-size:12px;color:var(--mut)}
+#info{}
+.cesium-viewer-toolbar{top:auto}
 </style>
 </head>
 <body>
 <div id="map"></div>
-<div id="panel">
-  <b>KIPP IKN</b>
-  <label><input type="checkbox" id="cOrtho" checked> Orthophoto</label>
-  <hr>
-  <label><input type="checkbox" id="cTerrain" checked> Terrain 3D</label>
-  <label><input type="checkbox" id="cKontur"> Kontur</label>
-  <div style="font-size:12px">
-    <div><span style="display:inline-block;width:22px;border-top:3px solid #8b4513;vertical-align:middle"></span> Kontur indeks (25 m)</div>
-    <div><span style="display:inline-block;width:22px;border-top:1px solid #d9a066;vertical-align:middle"></span> Kontur biasa (5 m)</div>
+
+<header id="hdr" class="card">
+  <div class="logo">DT</div>
+  <div class="ttl"><b>Digital Twin KIPP IKN</b><small>Kawasan Inti Pusat Pemerintahan · Ibu Kota Nusantara</small></div>
+  <span class="live">● LIVE</span>
+  <span id="clock" class="clock">--:--:-- WITA</span>
+  <span class="grow"></span>
+  <span id="koor" class="koor">Arahkan kursor ke peta</span>
+  <button class="hbtn" id="btnKipp">🎯 Ke Area KIPP</button>
+</header>
+
+<aside id="panel" class="card">
+  <div class="tabs">
+    <div class="tab on" data-tab="layer">Layer</div>
+    <div class="tab" data-tab="bangunan">Bangunan</div>
+    <div class="tab" data-tab="analisis">Analisis</div>
+    <div class="tab" data-tab="data">Data</div>
   </div>
-  <label>Naikkan bangunan: <span id="vNaik">1</span> m
-    <input type="range" id="naik" min="-5" max="15" step="0.5" value="1" style="width:100%"></label>
-  <hr>
-  <b>Analisis raster</b>
-  <label><input type="radio" name="ras" value="" checked> Tidak ada</label>
-  <label><input type="radio" name="ras" value="dtm"> DTM (permukaan tanah)</label>
-  <label><input type="radio" name="ras" value="dsm"> DSM (permukaan + objek)</label>
-  <label><input type="radio" name="ras" value="ndsm"> nDSM (tinggi objek)</label>
-  <label><input type="radio" name="ras" value="hillshade"> Hillshade (relief)</label>
-  <label><input type="radio" name="ras" value="slope"> Slope (kemiringan)</label>
-  <label>Opasitas: <input type="range" id="opRas" min="10" max="100" value="75" style="width:100%"></label>
-  <div id="legenda"></div>
-  <hr>
-  <label><input type="checkbox" id="cBgn" checked> Bangunan</label>
-  <label><input type="checkbox" id="cLod3" checked> Model LOD3 (detail)</label>
-  <label><input type="checkbox" id="cEnv" checked> Panel cuaca &amp; udara</label>
-  <label><input type="checkbox" id="cTitik" checked> Titik indikator AQI</label>
-  <label>Tinggi minimal: <span id="vMin">0</span> m
-    <input type="range" id="min" min="0" max="60" value="0" style="width:100%"></label>
-  <hr>
-  <b>Cari gedung</b>
-  <input id="cariNama" list="daftarNama" placeholder="Ketik nama, lalu Enter" style="width:95%">
-  <datalist id="daftarNama"></datalist>
-  <b>Cari koordinat</b>
-  <input id="cariKoor" placeholder="lintang, bujur: -0.973, 116.709" style="width:95%">
-  <div id="pesanCari" style="font-size:12px;color:#c00"></div>
-  <hr>
-  <label><input type="checkbox" id="cBayang"> Simulasi bayangan</label>
-  <input type="date" id="tgl" value="2026-12-11">
-  <label>Jam (WITA): <span id="vJam">09:00</span>
-    <input type="range" id="jam" min="6" max="18" step="0.25" value="9" style="width:100%"></label>
-  <hr>
-  <label><input type="checkbox" id="cBanjir"> Simulasi genangan</label>
-  <label>Muka air: <span id="vAir">-</span> m
-    <input type="range" id="air" min="0" max="150" step="0.5" value="20" style="width:100%"></label>
-  <div id="infoAir" style="font-size:12px"></div>
-  <hr>
-  <div id="status">Memuat...</div>
-</div>
-<div id="koor" style="position:absolute;bottom:35px;left:50%;transform:translateX(-50%);background:#fff;padding:4px 10px;border-radius:6px;font-size:12px;white-space:nowrap">Arahkan kursor ke peta</div>
-<div id="env">
-  <div id="bmkg">Memuat BMKG...</div>
-  <b>Cuaca</b><div id="cuaca">Memuat...</div>
-  <b>Kualitas udara</b><div id="udara">Memuat...</div>
-  <div id="g1"></div><div id="g2"></div>
-  
-  <small id="upd"></small><br>
-  <small>Sumber: Open-Meteo (CAMS untuk kualitas udara)<span id="srcB"></span></small>
-</div>
+
+  <div class="sec on" data-sec="layer">
+    <div class="lbl">Peta dasar</div>
+    <div class="seg"><button data-peta="satelit">Satelit</button><button data-peta="osm">OSM</button><button data-peta="gelap">Gelap</button></div>
+    <div class="lbl">Data hasil pengolahan</div>
+    <label class="sw">Orthophoto 10 cm <input type="checkbox" id="cOrtho" checked></label>
+    <label class="sw">Terrain 3D (DTM 0,5 m) <input type="checkbox" id="cTerrain" checked></label>
+    <label class="sw">Kontur 5 m <input type="checkbox" id="cKontur"></label>
+    <label class="sw">Bangunan 3D (LOD1) <input type="checkbox" id="cBgn" checked></label>
+    <label class="sw">Model LOD3 <input type="checkbox" id="cLod3" checked></label>
+    <div class="lbl">Data dinamis (API)</div>
+    <label class="sw">Titik indikator AQI <input type="checkbox" id="cTitik" checked></label>
+    <label class="sw">Lalu lintas (TomTom) <input type="checkbox" id="cLalin" checked></label>
+    <label class="sw">Panel cuaca &amp; udara <input type="checkbox" id="cEnv" checked></label>
+  </div>
+
+  <div class="sec" data-sec="bangunan">
+    <div class="lbl">Naikkan bangunan: <span id="vNaik">1</span> m</div>
+    <input type="range" id="naik" min="-5" max="15" step="0.5" value="1" style="width:100%">
+    <div class="lbl">Tinggi minimal: <span id="vMin">0</span> m</div>
+    <input type="range" id="min" min="0" max="60" value="0" style="width:100%">
+    <div class="lbl">Cari gedung</div>
+    <input id="cariNama" list="daftarNama" placeholder="Ketik nama, lalu Enter" class="inp">
+    <datalist id="daftarNama"></datalist>
+    <div class="lbl">Cari koordinat</div>
+    <input id="cariKoor" placeholder="lintang, bujur: -0.973, 116.709" class="inp">
+    <div id="pesanCari" class="err"></div>
+  </div>
+
+  <div class="sec" data-sec="analisis">
+    <div class="lbl">Analisis raster</div>
+    <label class="rd"><input type="radio" name="ras" value="" checked> Tidak ada</label>
+    <label class="rd"><input type="radio" name="ras" value="dtm"> DTM (permukaan tanah)</label>
+    <label class="rd"><input type="radio" name="ras" value="dsm"> DSM (permukaan + objek)</label>
+    <label class="rd"><input type="radio" name="ras" value="ndsm"> nDSM (tinggi objek)</label>
+    <label class="rd"><input type="radio" name="ras" value="hillshade"> Hillshade (relief)</label>
+    <label class="rd"><input type="radio" name="ras" value="slope"> Slope (kemiringan)</label>
+    <label class="mut">Opasitas <input type="range" id="opRas" min="10" max="100" value="75" style="width:100%"></label>
+    <div id="legenda"></div>
+    <div class="lbl">Simulasi bayangan</div>
+    <label class="sw">Aktifkan bayangan <input type="checkbox" id="cBayang"></label>
+    <input type="date" id="tgl" value="2026-12-11" class="inp">
+    <div class="lbl">Jam (WITA): <span id="vJam">09:00</span></div>
+    <input type="range" id="jam" min="6" max="18" step="0.25" value="9" style="width:100%">
+    <div class="lbl">Simulasi genangan</div>
+    <label class="sw">Aktifkan genangan <input type="checkbox" id="cBanjir"></label>
+    <div class="lbl">Muka air: <span id="vAir">-</span> m</div>
+    <input type="range" id="air" min="0" max="150" step="0.5" value="20" style="width:100%">
+    <div id="infoAir" class="mut"></div>
+  </div>
+
+  <div class="sec" data-sec="data">
+    <div class="lbl">Lalu lintas (TomTom)</div>
+    <div id="lalin" class="mut">Memuat...</div>
+    <button class="btn" id="btnLalin">Perbarui lalu lintas</button>
+    <div class="lbl">Prakiraan BMKG</div>
+    <div id="bmkg" class="mut">Memuat BMKG...</div>
+    <small id="srcB" class="mut"></small>
+    <div class="lbl">Status</div>
+    <div id="status" class="mut">Memuat...</div>
+  </div>
+</aside>
+
+<aside id="env" class="card">
+  <div class="lbl" style="margin-top:0">Cuaca · Open-Meteo</div>
+  <div class="wtop"><span id="wIkon" class="ikon">⛅</span><span id="wTemp" class="suhu">--</span></div>
+  <div id="wRows" class="mut">Memuat...</div>
+  <div class="lbl">Kualitas udara · Open-Meteo</div>
+  <div class="aqi"><span id="aqiNilai" class="aqinum">--</span><span class="mut">US AQI</span><span id="aqiLbl" class="badge" style="background:#6b7280">-</span></div>
+  <div class="bar"><i id="aqiPen"></i></div>
+  <div id="aqiRows" class="mut">Memuat...</div>
+  <div class="lbl">Pembaruan</div>
+  <div class="row"><span>Diperbarui</span><b id="updAt">–</b></div>
+  <div class="row"><span>Berikutnya</span><b id="updNext">–</b></div>
+  <button class="btn" id="btnRefresh">⟳ Perbarui sekarang</button>
+  <small class="mut">Sumber: Open-Meteo (CAMS untuk kualitas udara)</small>
+</aside>
+
+<section id="tl" class="card">
+  <div class="tlhead"><b>Timeline 24 jam</b><span class="mut">(Open-Meteo, perkiraan)</span>
+    <span class="leg"><i style="background:#f97316"></i>Suhu<i style="background:#3b82f6"></i>Hujan<i style="background:#a855f7"></i>PM2.5</span></div>
+  <div class="tlgrid"><div id="g1"></div><div id="g3"></div><div id="g2"></div></div>
+</section>
+
 <script>
 const viewer = new Cesium.Viewer("map", {
   baseLayer: new Cesium.ImageryLayer(new Cesium.OpenStreetMapImageryProvider({ url: "https://tile.openstreetmap.org/" })),
@@ -617,22 +711,42 @@ const titik = viewer.entities.add({
 async function perbarui() {
   const q = `latitude=${LAT}&longitude=${LON}&timezone=auto&forecast_days=3`;
   try {
-    const w = await ambil(`https://api.open-meteo.com/v1/forecast?${q}&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,wind_direction_10m&hourly=temperature_2m`);
+    const w = await ambil(`https://api.open-meteo.com/v1/forecast?${q}&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover&hourly=temperature_2m,precipitation`);
     const c = w.current;
-    $("cuaca").innerHTML = `Suhu ${c.temperature_2m} °C<br>Kelembapan ${c.relative_humidity_2m}%<br>Hujan ${c.precipitation} mm<br>Angin ${c.wind_speed_10m} km/jam<br>Arah angin ${c.wind_direction_10m}°`;
-    $("g1").innerHTML = grafik("Suhu (°C)", w.hourly.time, w.hourly.temperature_2m, c.time, "#e8590c");
-  } catch (e) { $("cuaca").textContent = "Gagal memuat: " + e.message; }
+    $("wIkon").textContent = c.cloud_cover > 80 ? "☁️" : c.cloud_cover > 40 ? "⛅" : "☀️";
+    $("wTemp").textContent = c.temperature_2m + " °C";
+    $("wRows").innerHTML = [
+      ["Terasa seperti", c.apparent_temperature + " °C"],
+      ["Kelembapan", c.relative_humidity_2m + " %"],
+      ["Curah hujan", c.precipitation + " mm"],
+      ["Angin", c.wind_speed_10m + " km/jam (" + c.wind_direction_10m + "°)"],
+      ["Hembusan maks.", c.wind_gusts_10m + " km/jam"],
+      ["Tutupan awan", c.cloud_cover + " %"]
+    ].map(([k, v]) => `<div class="row"><span>${k}</span><b>${v}</b></div>`).join("");
+    $("g1").innerHTML = grafik("Suhu (°C)", w.hourly.time, w.hourly.temperature_2m, c.time, "#f97316");
+    $("g3").innerHTML = grafik("Hujan (mm)", w.hourly.time, w.hourly.precipitation, c.time, "#3b82f6");
+  } catch (e) { $("wRows").textContent = "Gagal memuat: " + e.message; }
   try {
-    const a = await ambil(`https://air-quality-api.open-meteo.com/v1/air-quality?${q}&current=pm2_5,pm10,us_aqi&hourly=pm2_5`);
+    const a = await ambil(`https://air-quality-api.open-meteo.com/v1/air-quality?${q}&current=pm2_5,pm10,carbon_monoxide,nitrogen_dioxide,ozone,us_aqi&hourly=pm2_5`);
     const c = a.current, n = c.us_aqi;
-    const [teks, warna] = n == null ? ["Tidak ada data", "GRAY"] : n <= 50 ? ["Baik", "LIME"] : n <= 100 ? ["Sedang", "YELLOW"] : n <= 150 ? ["Tidak sehat bagi kelompok sensitif", "ORANGE"] : ["Tidak sehat", "RED"];
-    $("udara").innerHTML = `PM2.5 ${c.pm2_5} µg/m³<br>PM10 ${c.pm10} µg/m³<br>US AQI ${n} (${teks})`;
-    titik.point.color = Cesium.Color[warna];
+    const teks = n == null ? "Tidak ada data" : n <= 50 ? "Baik" : n <= 100 ? "Sedang" : n <= 150 ? "Tidak sehat (sensitif)" : "Tidak sehat";
+    const warna = n == null ? "#6b7280" : n <= 50 ? "#22c55e" : n <= 100 ? "#eab308" : n <= 150 ? "#f97316" : "#ef4444";
+    $("aqiNilai").textContent = n ?? "--";
+    $("aqiLbl").textContent = teks;
+    $("aqiLbl").style.background = warna;
+    $("aqiPen").style.left = Math.min(100, ((n || 0) / 300) * 100) + "%";
+    $("aqiRows").innerHTML = [
+      ["PM2.5", c.pm2_5 + " µg/m³"], ["PM10", c.pm10 + " µg/m³"], ["CO", c.carbon_monoxide + " µg/m³"],
+      ["NO₂", c.nitrogen_dioxide + " µg/m³"], ["O₃", c.ozone + " µg/m³"]
+    ].map(([k, v]) => `<div class="row"><span>${k}</span><b>${v}</b></div>`).join("");
+    titik.point.color = Cesium.Color.fromCssColorString(warna);
     titik.label.text = "AQI " + (n ?? "-");
-    $("g2").innerHTML = grafik("PM2.5 (µg/m³)", a.hourly.time, a.hourly.pm2_5, c.time, "#1c7ed6");
-  } catch (e) { $("udara").textContent = "Gagal memuat: " + e.message; }
+    $("g2").innerHTML = grafik("PM2.5 (µg/m³)", a.hourly.time, a.hourly.pm2_5, c.time, "#a855f7");
+  } catch (e) { $("aqiRows").textContent = "Gagal memuat: " + e.message; }
   await perbaruiBmkg();
-  $("upd").textContent = "Terakhir diperiksa: " + new Date().toLocaleString("id-ID");
+  const now = new Date(), opt = { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Makassar" };
+  $("updAt").textContent = now.toLocaleTimeString("id-ID", opt);
+  $("updNext").textContent = new Date(now.getTime() + 10 * 60000).toLocaleTimeString("id-ID", opt);
 }
 
 // ===== Prakiraan BMKG =====
@@ -668,6 +782,7 @@ $("cEnv").onchange = e => $("env").style.display = e.target.checked ? "block" : 
 $("cTitik").onchange = e => titik.show = e.target.checked;
 perbarui();
 setInterval(perbarui, 10 * 60 * 1000);
+perbaruiLalinLoop();
 
 
 // titik indikator AQI: 150 m di atas tanah
@@ -721,6 +836,84 @@ new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas).setInputAction(m => {
     (providerTerrain && $id("cTerrain").checked ? " | Elevasi " + c.height.toFixed(1) + " m" : "");
 }, Cesium.ScreenSpaceEventType.MOUSE_MOVE);
 
+// ===== Lalu lintas (TomTom Traffic Flow) =====
+// Isi TOMTOM_KEY dengan API key Anda (kosong = nonaktif). Titik = koordinat jalan (lintang, bujur).
+// Tip: klik jalan di peta, koordinatnya tampil di kotak bawah tengah.
+const TOMTOM_KEY = "";
+const TRAFFIC_POINTS = [
+  { nama: "Titik 1", lat: -0.973, lon: 116.709 },
+  { nama: "Titik 2", lat: -0.975, lon: 116.715 },
+  { nama: "Titik 3", lat: -0.968, lon: 116.703 }
+];
+const LALIN_INTERVAL = 15 * 60 * 1000;   // 3 titik x 96 kali/hari = 288 permintaan/hari
+const LALIN_MAKS = 60 * 60 * 1000;       // jeda terpanjang saat kena HTTP 429
+const lalinEnt = [];
+let lalinBerikut = 0;
+
+// FUNGSI ambilLalin: Mengambil kecepatan lalu lintas di satu titik dari TomTom
+async function ambilLalin(p) {
+  const url = "https://api.tomtom.com/traffic/services/4/flowSegmentData/absolute/10/json" +
+    "?key=" + encodeURIComponent(TOMTOM_KEY) + "&point=" + p.lat + "," + p.lon + "&unit=kmph";
+  const r = await fetch(url);
+  if (r.status === 429) throw new Error("429");
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  const f = (await r.json()).flowSegmentData;
+  return { ...p, cur: f.currentSpeed, free: f.freeFlowSpeed, tutup: f.roadClosure, conf: f.confidence };
+}
+// FUNGSI warnaLalin: hijau >= 80% kecepatan bebas, kuning 50-80%, merah < 50%, hitam jika ditutup
+function warnaLalin(r) {
+  if (r.tutup) return Cesium.Color.BLACK;
+  const rasio = r.free ? r.cur / r.free : 1;
+  return rasio >= 0.8 ? Cesium.Color.LIME : rasio >= 0.5 ? Cesium.Color.YELLOW : Cesium.Color.RED;
+}
+// FUNGSI perbaruiLalin: Mengambil semua titik, memperbarui panel & indikator 3D. Mengembalikan true jika kena 429
+async function perbaruiLalin() {
+  if (!TOMTOM_KEY) {
+    $("lalin").textContent = "Perlu API key TomTom (isi TOMTOM_KEY di index.html).";
+    return false;
+  }
+  let kena429 = false, baris = "";
+  for (let i = 0; i < TRAFFIC_POINTS.length; i++) {
+    const p = TRAFFIC_POINTS[i];
+    let r;
+    try { r = await ambilLalin(p); }
+    catch (e) {
+      if (e.message === "429") kena429 = true;
+      baris += p.nama + ": gagal (" + e.message + ")<br>";
+      continue;
+    }
+    baris += r.nama + ": " + r.cur + " / " + r.free + " km/jam" + (r.tutup ? " · DITUTUP" : "") + "<br>";
+    if (!lalinEnt[i]) {
+      const h = providerTerrain ? await tinggiTanah(r.lon, r.lat) : 0;
+      lalinEnt[i] = viewer.entities.add({
+        name: r.nama,
+        position: Cesium.Cartesian3.fromDegrees(r.lon, r.lat, h + 40),
+        point: { pixelSize: 14, outlineColor: Cesium.Color.WHITE, outlineWidth: 2 },
+        label: { text: "", font: "13px sans-serif", pixelOffset: new Cesium.Cartesian2(0, -22), showBackground: true },
+        show: $("cLalin").checked
+      });
+    }
+    lalinEnt[i].point.color = warnaLalin(r);
+    lalinEnt[i].label.text = r.cur + " km/j";
+  }
+  $("lalin").innerHTML = baris + "Terakhir: " + new Date().toLocaleTimeString("id-ID");
+  return kena429;
+}
+// FUNGSI perbaruiLalinLoop: Jalan terus. Normal tiap 15 menit; kena 429 jedanya digandakan sampai 1 jam
+async function perbaruiLalinLoop() {
+  while (!bangunan) await new Promise(r => setTimeout(r, 500));
+  let jeda = LALIN_INTERVAL;
+  for (;;) {
+    if (!TOMTOM_KEY) { await perbaruiLalin(); return; }
+    const kena429 = await perbaruiLalin();
+    jeda = kena429 ? Math.min(jeda * 2, LALIN_MAKS) : LALIN_INTERVAL;
+    lalinBerikut = Date.now() + jeda;
+    await new Promise(r => setTimeout(r, jeda));
+  }
+}
+$("cLalin").onchange = e => lalinEnt.forEach(en => { if (en) en.show = e.target.checked; });
+$("btnLalin").onclick = () => perbaruiLalin();
+
 // ===== Bayangan matahari =====
 // FUNGSI aturBayang: Mengatur waktu matahari dan bayangan
 function aturBayang() {
@@ -770,6 +963,34 @@ fetch("raster_info.json").then(r => r.ok ? r.json() : null).then(j => {
   Object.assign($id("air"), { min: Math.floor(lo), max: Math.ceil(hi), value: Math.floor(lo + (hi - lo) * 0.1) });
   $id("vAir").textContent = $id("air").value;
 }).catch(() => {});
+
+// ===== UI: peta dasar, tab, jam, tombol =====
+let peta = viewer.imageryLayers.get(0);
+const BASEMAP = {
+  satelit: () => new Cesium.UrlTemplateImageryProvider({ url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", maximumLevel: 19, credit: "Esri" }),
+  osm: () => new Cesium.UrlTemplateImageryProvider({ url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", maximumLevel: 19, credit: "OpenStreetMap" }),
+  gelap: () => new Cesium.UrlTemplateImageryProvider({ url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png", subdomains: "abcd", maximumLevel: 19, credit: "CARTO" })
+};
+// FUNGSI aturPeta: Mengganti peta dasar (lapisan paling bawah)
+function aturPeta(k) {
+  viewer.imageryLayers.remove(peta, true);
+  peta = viewer.imageryLayers.addImageryProvider(BASEMAP[k](), 0);
+  document.querySelectorAll("[data-peta]").forEach(b => b.classList.toggle("on", b.dataset.peta === k));
+}
+document.querySelectorAll("[data-peta]").forEach(b => b.onclick = () => aturPeta(b.dataset.peta));
+aturPeta("satelit");
+
+document.querySelectorAll("[data-tab]").forEach(t => t.onclick = () => {
+  document.querySelectorAll("[data-tab]").forEach(x => x.classList.toggle("on", x === t));
+  document.querySelectorAll("[data-sec]").forEach(s => s.classList.toggle("on", s.dataset.sec === t.dataset.tab));
+});
+
+const jamSekarang = () => new Date().toLocaleTimeString("id-ID", { timeZone: "Asia/Makassar", hour: "2-digit", minute: "2-digit", second: "2-digit" }) + " WITA";
+$("clock").textContent = jamSekarang();
+setInterval(() => { $("clock").textContent = jamSekarang(); }, 1000);
+
+$("btnKipp").onclick = () => { if (bangunan) viewer.flyTo(bangunan, { offset: new Cesium.HeadingPitchRange(0, Cesium.Math.toRadians(-35), 800) }); };
+$("btnRefresh").onclick = () => perbarui();
 </script>
 </body>
 </html>
