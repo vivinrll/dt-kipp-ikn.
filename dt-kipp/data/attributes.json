@@ -1,0 +1,227 @@
+{
+ "_petunjuk": "Kunci = id bangunan. foto: nama file di folder foto/, tautan Google Drive, atau URL gambar. situs: satu tautan (situs resmi ATAU Wikipedia). Kosongkan yang tidak ada.",
+ "52": {
+  "nama": "Kantor Otorita Nusantara",
+  "foto": [
+   "Kantor Otorita Nusantara.webp"
+  ],
+  "situs": "https://petanusantara.id/en/locations/gedung-kantor-otorita-ikn",
+  "deskripsi": "Kantor pusat Otorita IKN, pengelola ibu kota baru, di Kawasan Inti Pusat Pemerintahan (KIPP). Berdiri di lahan 28.827 m² dengan gedung utama lima lantai dan satu basemen; dibangun Januari 2024 sampai Februari 2025."
+ },
+ "64": {
+  "nama": "Bank Indonesia",
+  "foto": [
+   "Bank Indonesia.webp"
+  ],
+  "situs": "https://petanusantara.id/en/locations/kantor-bank-indonesia-ikn",
+  "deskripsi": "Kantor pusat Bank Indonesia di IKN (Koperbi), di kawasan inti pemerintahan, di lahan sekitar 7,03 ha. Peletakan batu pertama November 2023; gedung utama lima lantai selesai strukturnya Mei 2025, dan seluruh kompleks dijadwalkan rampung sampai 2031."
+ },
+ "65": {
+  "nama": "Istana Negara",
+  "foto": [
+   "Istana Negara.webp"
+  ],
+  "situs": "https://petanusantara.id/en/locations/istana-presiden-ikn",
+  "deskripsi": "Istana Negara, tempat upacara kenegaraan, bagian dari kompleks Istana Presiden seluas sekitar 56,9 ha di KIPP bersama Istana Garuda. Pembangunan kompleks berlangsung 2022 sampai 2024."
+ },
+ "67": {
+  "nama": "Swissôtel Nusantara",
+  "foto": [
+   "Swissotel Nusantara.webp"
+  ],
+  "situs": "https://petanusantara.id/en/locations/swissotel-nusantara",
+  "deskripsi": "Hotel bintang lima di Jalan Sumbu Timur IKN, dikelola Accor dengan merek Swissôtel. Memiliki sembilan lantai dengan 191 kamar; dibangun mulai 2023 dan selesai 2024."
+ },
+ "68": {
+  "nama": "Plaza Seremoni",
+  "foto": [
+   "Plaza Seremoni.jpg"
+  ],
+  "situs": "https://petanusantara.id/en/locations/plaza-seremoni",
+  "deskripsi": "Plaza publik utama di KIPP, tepat di depan Istana Negara dan Istana Garuda, untuk upacara resmi dan ruang komunitas. Luasnya 9,453 ha; dibangun Desember 2022 sampai awal 2024."
+ },
+ "119": {
+  "nama": "Kampung Kecil",
+  "foto": [
+   "Kampung Kecil.webp"
+  ],
+  "situs": "https://petanusantara.id/en/locations/kampung-kecil-ikn",
+  "deskripsi": "Restoran masakan Indonesia di kawasan inti pemerintahan IKN. Dibuka resmi pada 16 Juli 2025 sebagai gerai ke-53 jaringan Kampung Kecil."
+ },
+ "124": {
+  "nama": "ASN 4 Tower 7",
+  "foto": [
+   "Hunian ASN.webp"
+  ],
+  "situs": "https://petanusantara.id/en/locations/hunian-asn-4",
+  "deskripsi": "Hunian vertikal untuk ASN di IKN: delapan menara 12 lantai dengan total 480 unit hunian di lahan hampir 3,8 ha. Dibangun 2023 sampai 2024."
+ },
+ "126": {
+  "nama": "ASN 4 Tower 8",
+  "foto": [
+   "Hunian ASN.webp"
+  ],
+  "situs": "https://petanusantara.id/en/locations/hunian-asn-4",
+  "deskripsi": "Hunian vertikal untuk ASN di IKN: delapan menara 12 lantai dengan total 480 unit hunian di lahan hampir 3,8 ha. Dibangun 2023 sampai 2024."
+ },
+ "127": {
+  "nama": "ASN 4 Tower 6",
+  "foto": [
+   "Hunian ASN.webp"
+  ],
+  "situs": "https://petanusantara.id/en/locations/hunian-asn-4",
+  "deskripsi": "Hunian vertikal untuk ASN di IKN: delapan menara 12 lantai dengan total 480 unit hunian di lahan hampir 3,8 ha. Dibangun 2023 sampai 2024."
+ },
+ "128": {
+  "nama": "ASN 4 Tower 2",
+  "foto": [
+   "Hunian ASN.webp"
+  ],
+  "situs": "https://petanusantara.id/en/locations/hunian-asn-4",
+  "deskripsi": "Hunian vertikal untuk ASN di IKN: delapan menara 12 lantai dengan total 480 unit hunian di lahan hampir 3,8 ha. Dibangun 2023 sampai 2024."
+ },
+ "129": {
+  "nama": "ASN 4 Tower 1",
+  "foto": [
+   "Hunian ASN.webp"
+  ],
+  "situs": "https://petanusantara.id/en/locations/hunian-asn-4",
+  "deskripsi": "Hunian vertikal untuk ASN di IKN: delapan menara 12 lantai dengan total 480 unit hunian di lahan hampir 3,8 ha. Dibangun 2023 sampai 2024."
+ },
+ "130": {
+  "nama": "ASN 4 Tower 3",
+  "foto": [
+   "Hunian ASN.webp"
+  ],
+  "situs": "https://petanusantara.id/en/locations/hunian-asn-4",
+  "deskripsi": "Hunian vertikal untuk ASN di IKN: delapan menara 12 lantai dengan total 480 unit hunian di lahan hampir 3,8 ha. Dibangun 2023 sampai 2024."
+ },
+ "131": {
+  "nama": "ASN 4 Tower 5",
+  "foto": [
+   "Hunian ASN.webp"
+  ],
+  "situs": "https://petanusantara.id/en/locations/hunian-asn-4",
+  "deskripsi": "Hunian vertikal untuk ASN di IKN: delapan menara 12 lantai dengan total 480 unit hunian di lahan hampir 3,8 ha. Dibangun 2023 sampai 2024."
+ },
+ "132": {
+  "nama": "ASN 4 Tower 4",
+  "foto": [
+   "Hunian ASN.webp"
+  ],
+  "situs": "https://petanusantara.id/en/locations/hunian-asn-4",
+  "deskripsi": "Hunian vertikal untuk ASN di IKN: delapan menara 12 lantai dengan total 480 unit hunian di lahan hampir 3,8 ha. Dibangun 2023 sampai 2024."
+ },
+ "151": {
+  "nama": "ASN 2 Tower 8",
+  "foto": [
+   "Hunian ASN.webp"
+  ],
+  "situs": "https://petanusantara.id/en/locations/hunian-asn-2-2",
+  "deskripsi": "Hunian vertikal untuk ASN di IKN: delapan menara 12 lantai dengan total 480 unit hunian di lahan 1,643 ha. Konstruksi dimulai 2024."
+ },
+ "152": {
+  "nama": "ASN 2 Tower 6",
+  "foto": [
+   "Hunian ASN.webp"
+  ],
+  "situs": "https://petanusantara.id/en/locations/hunian-asn-2-2",
+  "deskripsi": "Hunian vertikal untuk ASN di IKN: delapan menara 12 lantai dengan total 480 unit hunian di lahan 1,643 ha. Konstruksi dimulai 2024."
+ },
+ "153": {
+  "nama": "ASN 2 Tower 5",
+  "foto": [
+   "Hunian ASN.webp"
+  ],
+  "situs": "https://petanusantara.id/en/locations/hunian-asn-2-2",
+  "deskripsi": "Hunian vertikal untuk ASN di IKN: delapan menara 12 lantai dengan total 480 unit hunian di lahan 1,643 ha. Konstruksi dimulai 2024."
+ },
+ "154": {
+  "nama": "ASN 2 Tower 4",
+  "foto": [
+   "Hunian ASN.webp"
+  ],
+  "situs": "https://petanusantara.id/en/locations/hunian-asn-2-2",
+  "deskripsi": "Hunian vertikal untuk ASN di IKN: delapan menara 12 lantai dengan total 480 unit hunian di lahan 1,643 ha. Konstruksi dimulai 2024."
+ },
+ "155": {
+  "nama": "ASN 2 Tower 1",
+  "foto": [
+   "Hunian ASN.webp"
+  ],
+  "situs": "https://petanusantara.id/en/locations/hunian-asn-2-2",
+  "deskripsi": "Hunian vertikal untuk ASN di IKN: delapan menara 12 lantai dengan total 480 unit hunian di lahan 1,643 ha. Konstruksi dimulai 2024."
+ },
+ "156": {
+  "nama": "ASN 2 Tower 7",
+  "foto": [
+   "Hunian ASN.webp"
+  ],
+  "situs": "https://petanusantara.id/en/locations/hunian-asn-2-2",
+  "deskripsi": "Hunian vertikal untuk ASN di IKN: delapan menara 12 lantai dengan total 480 unit hunian di lahan 1,643 ha. Konstruksi dimulai 2024."
+ },
+ "157": {
+  "nama": "ASN 2 Tower 2",
+  "foto": [
+   "Hunian ASN.webp"
+  ],
+  "situs": "https://petanusantara.id/en/locations/hunian-asn-2-2",
+  "deskripsi": "Hunian vertikal untuk ASN di IKN: delapan menara 12 lantai dengan total 480 unit hunian di lahan 1,643 ha. Konstruksi dimulai 2024."
+ },
+ "158": {
+  "nama": "ASN 2 Tower 3",
+  "foto": [
+   "Hunian ASN.webp"
+  ],
+  "situs": "https://petanusantara.id/en/locations/hunian-asn-2-2",
+  "deskripsi": "Hunian vertikal untuk ASN di IKN: delapan menara 12 lantai dengan total 480 unit hunian di lahan 1,643 ha. Konstruksi dimulai 2024."
+ },
+ "207": {
+  "nama": "Pasar Segar Nusantara",
+  "foto": [
+   "Pasar Segar Nusantara.jfif"
+  ],
+  "situs": "",
+  "deskripsi": "Pasar segar di kawasan IKN. Pasar Segar Sepaku beroperasi sejak 30 Maret 2026 dengan 43 kios kering dan 10 kios basah di lahan 5.880 m²."
+ },
+ "209": {
+  "nama": "Gedung SD",
+  "foto": [
+   "SD.webp"
+  ],
+  "situs": "https://petanusantara.id/en/locations/sd-ikn",
+  "deskripsi": "Fasilitas pendidikan SD dan TK di kawasan IKN."
+ },
+ "210": {
+  "nama": "Gedung SMP",
+  "foto": [
+   "SMP.webp"
+  ],
+  "situs": "https://petanusantara.id/en/locations/smp-ikn",
+  "deskripsi": "SMP negeri di kawasan inti pemerintahan IKN, bagian dari program Sekolah Nasional Terpadu; menerima siswa angkatan pertama untuk tahun ajaran 2026/2027."
+ },
+ "244": {
+  "nama": "Gedung SMA",
+  "foto": [
+   "SMA.webp"
+  ],
+  "situs": "https://petanusantara.id/en/locations/sma-ikn",
+  "deskripsi": "Sekolah menengah atas di Sub-Wilayah Perencanaan 1A IKN, pada lahan seluas 0,406 ha."
+ },
+ "246": {
+  "nama": "Masjid Negara",
+  "foto": [
+   "Masjid Negara.webp"
+  ],
+  "situs": "https://petanusantara.id/en/locations/masjid-negara-ikn",
+  "deskripsi": "Masjid utama IKN, dirancang untuk lebih dari 61.000 jamaah di lahan sekitar 3,21 ha. Desainnya terinspirasi serban, gagasan awal I Nyoman Nuarta; salat Idulfitri publik pertama diselenggarakan di sini pada 21 Maret 2026."
+ },
+ "300": {
+  "nama": "Gereja Santo Fransiskus Xaverius",
+  "foto": [
+   "Gereja Santo Fransiskus Xaverius.webp"
+  ],
+  "situs": "https://petanusantara.id/en/locations/gereja-santo-fransiskus-xaverius-ikn",
+  "deskripsi": "Pusat ibadah Katolik dan calon tujuan ziarah di IKN, di lahan sekitar 2,02 ha dengan luas bangunan sekitar 10.613 m². Kontrak konstruksi ditandatangani Desember 2024 dan penyelesaian ditargetkan 2026."
+ }
+}
