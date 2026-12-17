@@ -1,0 +1,775 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KIPP IKN Digital Twin</title>
+<script>window.CESIUM_BASE_URL = "https://cdn.jsdelivr.net/npm/cesium@1.119.0/Build/Cesium/";</script>
+<script src="https://cdn.jsdelivr.net/npm/cesium@1.119.0/Build/Cesium/Cesium.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.119.0/Build/Cesium/Widgets/widgets.css">
+<style>
+  html, body, #map { margin:0; width:100%; height:100%; overflow:hidden; font-family:sans-serif }
+  #panel { position:absolute; top:10px; left:10px; background:#fff; padding:12px; border-radius:8px; font-size:14px; width:210px; max-height:calc(100vh - 40px); overflow:auto }
+  #panel label { display:block; margin:4px 0 }
+  #env { position:absolute; top:50px; right:10px; background:#fff; padding:12px; border-radius:8px; font-size:13px; width:280px; max-height:80vh; overflow:auto }
+  #env svg { width:100%; height:90px; background:#f4f4f4 }
+  #env { display:none; top:auto; bottom:35px; max-height:60vh }
+  #panel hr { border:0; border-top:1px solid #ddd; margin:8px 0 }
+  #legenda { font-size:12px; margin-top:4px }
+  #legenda .bar { height:10px; border-radius:3px; margin:2px 0 }
+  #legenda .lbl { display:flex; justify-content:space-between }
+
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="panel">
+  <b>KIPP IKN</b>
+  <label><input type="checkbox" id="cOrtho" checked> Orthophoto</label>
+  <hr>
+  <label><input type="checkbox" id="cTerrain" checked> Terrain 3D</label>
+  <label><input type="checkbox" id="cKontur"> Kontur</label>
+  <div style="font-size:12px">
+    <div><span style="display:inline-block;width:22px;border-top:3px solid #8b4513;vertical-align:middle"></span> Kontur indeks (25 m)</div>
+    <div><span style="display:inline-block;width:22px;border-top:1px solid #d9a066;vertical-align:middle"></span> Kontur biasa (5 m)</div>
+  </div>
+  <label>Naikkan bangunan: <span id="vNaik">1</span> m
+    <input type="range" id="naik" min="-5" max="15" step="0.5" value="1" style="width:100%"></label>
+  <hr>
+  <b>Analisis raster</b>
+  <label><input type="radio" name="ras" value="" checked> Tidak ada</label>
+  <label><input type="radio" name="ras" value="dtm"> DTM (permukaan tanah)</label>
+  <label><input type="radio" name="ras" value="dsm"> DSM (permukaan + objek)</label>
+  <label><input type="radio" name="ras" value="ndsm"> nDSM (tinggi objek)</label>
+  <label><input type="radio" name="ras" value="hillshade"> Hillshade (relief)</label>
+  <label><input type="radio" name="ras" value="slope"> Slope (kemiringan)</label>
+  <label>Opasitas: <input type="range" id="opRas" min="10" max="100" value="75" style="width:100%"></label>
+  <div id="legenda"></div>
+  <hr>
+  <label><input type="checkbox" id="cBgn" checked> Bangunan</label>
+  <label><input type="checkbox" id="cLod3" checked> Model LOD3 (detail)</label>
+  <label><input type="checkbox" id="cEnv" checked> Panel cuaca &amp; udara</label>
+  <label><input type="checkbox" id="cTitik" checked> Titik indikator AQI</label>
+  <label>Tinggi minimal: <span id="vMin">0</span> m
+    <input type="range" id="min" min="0" max="60" value="0" style="width:100%"></label>
+  <hr>
+  <b>Cari gedung</b>
+  <input id="cariNama" list="daftarNama" placeholder="Ketik nama, lalu Enter" style="width:95%">
+  <datalist id="daftarNama"></datalist>
+  <b>Cari koordinat</b>
+  <input id="cariKoor" placeholder="lintang, bujur: -0.973, 116.709" style="width:95%">
+  <div id="pesanCari" style="font-size:12px;color:#c00"></div>
+  <hr>
+  <label><input type="checkbox" id="cBayang"> Simulasi bayangan</label>
+  <input type="date" id="tgl" value="2026-12-11">
+  <label>Jam (WITA): <span id="vJam">09:00</span>
+    <input type="range" id="jam" min="6" max="18" step="0.25" value="9" style="width:100%"></label>
+  <hr>
+  <label><input type="checkbox" id="cBanjir"> Simulasi genangan</label>
+  <label>Muka air: <span id="vAir">-</span> m
+    <input type="range" id="air" min="0" max="150" step="0.5" value="20" style="width:100%"></label>
+  <div id="infoAir" style="font-size:12px"></div>
+  <hr>
+  <div id="status">Memuat...</div>
+</div>
+<div id="koor" style="position:absolute;bottom:35px;left:50%;transform:translateX(-50%);background:#fff;padding:4px 10px;border-radius:6px;font-size:12px;white-space:nowrap">Arahkan kursor ke peta</div>
+<div id="env">
+  <div id="bmkg">Memuat BMKG...</div>
+  <b>Cuaca</b><div id="cuaca">Memuat...</div>
+  <b>Kualitas udara</b><div id="udara">Memuat...</div>
+  <div id="g1"></div><div id="g2"></div>
+  
+  <small id="upd"></small><br>
+  <small>Sumber: Open-Meteo (CAMS untuk kualitas udara)<span id="srcB"></span></small>
+</div>
+<script>
+const viewer = new Cesium.Viewer("map", {
+  baseLayer: new Cesium.ImageryLayer(new Cesium.OpenStreetMapImageryProvider({ url: "https://tile.openstreetmap.org/" })),
+  baseLayerPicker: false, geocoder: false, timeline: false, animation: false
+});
+
+// ===== Terrain 3D dari DTM (tile terrain-RGB dari buat_terrain.py) =====
+// Tinggi = (R*65536 + G*256 + B) * 0.1 - 10000 ; alpha 0 = tidak ada data
+const TERRAIN = { url: "terrain/{z}/{x}/{y}.png", minz: 12, maxz: 17, fallback: 0, lebar: 129 };
+const terrainCache = new Map();
+// FUNGSI muatTileTerrain: Mengunduh satu tile terrain PNG, membaca pikselnya, dan menyimpannya di cache
+function muatTileTerrain(z, x, y) {
+  const key = z + "/" + x + "/" + y;
+  if (!terrainCache.has(key)) {
+    terrainCache.set(key, fetch(TERRAIN.url.replace("{z}", z).replace("{x}", x).replace("{y}", y))
+      .then(r => r.ok ? r.blob() : null)
+      .then(b => b ? createImageBitmap(b, { colorSpaceConversion: "none", premultiplyAlpha: "none" }) : null)
+      .then(img => {
+        if (!img) return null;
+        const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+        const g = c.getContext("2d", { willReadFrequently: true });
+        g.drawImage(img, 0, 0);
+        return { d: g.getImageData(0, 0, c.width, c.height).data, n: c.width };
+      })
+      .catch(() => null));
+  }
+  return terrainCache.get(key);
+}
+// FUNGSI dekodeTerrain: Mengubah warna RGB satu piksel menjadi elevasi (meter)
+function dekodeTerrain(t, px, py) {
+  const ix = Math.min(t.n - 1, Math.max(0, Math.round(px))), iy = Math.min(t.n - 1, Math.max(0, Math.round(py)));
+  const k = (iy * t.n + ix) * 4;
+  if (t.d[k + 3] < 250) return null;
+  return (t.d[k] * 65536 + t.d[k + 1] * 256 + t.d[k + 2]) * 0.1 - 10000;
+}
+// FUNGSI callbackTerrain: Dipanggil Cesium: menyusun grid 129x129 elevasi untuk membentuk terrain 3D
+async function callbackTerrain(x, y, level) {
+  const W = TERRAIN.lebar, h = new Float32Array(W * W).fill(TERRAIN.fallback);
+  if (level < TERRAIN.minz) return h;
+  const zz = Math.min(level, TERRAIN.maxz), s = 2 ** (level - zz);   // level lebih dalam: pakai tile induk
+  const t = await muatTileTerrain(zz, Math.floor(x / s), Math.floor(y / s));
+  if (!t) return h;
+  const ox = (x % s) / s, oy = (y % s) / s;
+  for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
+    const v = dekodeTerrain(t, (ox + i / (W - 1) / s) * (t.n - 1), (oy + j / (W - 1) / s) * (t.n - 1));
+    if (v !== null) h[j * W + i] = v;
+  }
+  return h;
+}
+// Tinggi tanah (m) di satu titik, dibaca dari tile terrain yang sama
+// FUNGSI tinggiTanah: Mengambil elevasi tanah pada satu koordinat lon/lat
+async function tinggiTanah(lon, lat) {
+  const n = 2 ** TERRAIN.maxz, r = lat * Math.PI / 180;
+  const fx = (lon + 180) / 360 * n, fy = (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n;
+  const x = Math.floor(fx), y = Math.floor(fy);
+  const t = await muatTileTerrain(TERRAIN.maxz, x, y);
+  if (!t) return TERRAIN.fallback;
+  const v = dekodeTerrain(t, (fx - x) * (t.n - 1), (fy - y) * (t.n - 1));
+  return v === null ? TERRAIN.fallback : v;
+}
+// Sampel tinggi tanah di sepanjang tepi DAN bagian dalam footprint (hasil terurut naik)
+// FUNGSI sampelTanah: Mengambil banyak elevasi di tepi dan dalam footprint gedung
+async function sampelTanah(positions) {
+  const p = positions.map(q => { const c = Cesium.Cartographic.fromCartesian(q);
+    return [Cesium.Math.toDegrees(c.longitude), Cesium.Math.toDegrees(c.latitude)]; });
+  const titik = [], N = 10;
+  p.forEach((a, i) => {                       // tepi
+    const b = p[(i + 1) % p.length];
+    for (let k = 0; k < N; k++) titik.push([a[0] + (b[0] - a[0]) * k / N, a[1] + (b[1] - a[1]) * k / N]);
+  });
+  const xs = p.map(q => q[0]), ys = p.map(q => q[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  for (let i = 1; i < N; i++) for (let j = 1; j < N; j++) {   // bagian dalam
+    const x = x0 + (x1 - x0) * i / N, y = y0 + (y1 - y0) * j / N;
+    let dalam = false;
+    for (let a = 0, b = p.length - 1; a < p.length; b = a++)
+      if ((p[a][1] > y) !== (p[b][1] > y) &&
+          x < (p[b][0] - p[a][0]) * (y - p[a][1]) / (p[b][1] - p[a][1]) + p[a][0]) dalam = !dalam;
+    if (dalam) titik.push([x, y]);
+  }
+  const h = await Promise.all(titik.map(t => tinggiTanah(t[0], t[1])));
+  return h.sort((a, b) => a - b);
+}
+const terrainSiap = (async () => {
+  try {
+    const inf = await fetch("terrain_info.json").then(r => r.ok ? r.json() : null);
+    if (!inf) return false;
+    TERRAIN.fallback = inf.fallback ?? 0; TERRAIN.minz = inf.minz ?? 12; TERRAIN.maxz = inf.maxz ?? 17;
+    viewer.terrainProvider = new Cesium.CustomHeightmapTerrainProvider({
+      tilingScheme: new Cesium.WebMercatorTilingScheme(),
+      width: TERRAIN.lebar, height: TERRAIN.lebar, callback: callbackTerrain
+    });
+    viewer.scene.globe.depthTestAgainstTerrain = true;
+    return true;
+  } catch (e) { console.warn("Terrain tidak aktif:", e); return false; }
+})();
+
+const ortho = viewer.imageryLayers.addImageryProvider(new Cesium.UrlTemplateImageryProvider({
+  url: "ortho/{z}/{x}/{y}.png", minimumLevel: 14, maximumLevel: 19,
+  rectangle: Cesium.Rectangle.fromDegrees(116.69, -0.99, 116.74, -0.95)
+}));
+
+// Baca atribut tanpa peduli huruf besar/kecil (Nama/nama, Tinggi/tinggi)
+// FUNGSI bacaProp: Membaca atribut GeoJSON tanpa peduli huruf besar/kecil
+function bacaProp(e, kunci) {
+  const p = e.properties ? e.properties.getValue(Cesium.JulianDate.now()) : {};
+  const k = Object.keys(p).find(n => n.trim().toLowerCase() === kunci);
+  return k === undefined ? undefined : p[k];
+}
+// FUNGSI bacaTinggi: Membaca atribut tinggi gedung sebagai angka
+function bacaTinggi(e) {
+  const t = parseFloat(String(bacaProp(e, "tinggi")).replace(",", "."));
+  return Number.isFinite(t) && t > 0 ? t : 0;
+}
+const status = document.getElementById("status");
+let bangunan;
+
+// ===== Model LOD3 =====
+// Tambah baris baru untuk gedung lain. nama harus sama persis dengan kolom Nama di GeoJSON.
+const LOD3 = [
+  { nama: "Kantor Otorita Nusantara", file: "otorita.glb", heading: 0, skala: "auto", tinggi: 0 },
+  // rapikan: true = putar model otomatis sejajar footprint, pusatkan, dan pas-kan ukuran
+  // heading di sini = putaran tambahan (isi 180 kalau depan-belakang terbalik)
+  { nama: "Swissôtel Nusantara", file: "swissotel.glb", heading: 0, skala: "auto", tinggi: 0, rapikan: true },
+  { nama: "Pasar Segar Nusantara", file: "pasar.glb", heading: 0, skala: "auto", tinggi: 0, rapikan: true,
+    sumbu: "z" /* dua hall memanjang searah sumbu Z, jadi panjang hall = sumbu Z */ }
+];
+// Poligon OSM yang disembunyikan (bagian dari gedung LOD3 di atas)
+const SEMBUNYI = ["Gedung 57"];
+// Abaikan huruf besar/kecil dan tanda aksen (ô = o) saat mencocokkan nama
+const norm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+const lod3Entity = new Map();   // entity LOD1 -> entity model
+let minTinggi = 0;
+
+// FUNGSI terapkanTampilan: Menentukan gedung/model yang tampil (filter tinggi dan LOD3)
+function terapkanTampilan() {
+  if (!bangunan) return;
+  const lod3On = document.getElementById("cLod3").checked;
+  for (const e of bangunan.entities.values) {
+    const ok = bacaTinggi(e) >= minTinggi && !SEMBUNYI.some(n => norm(n) === norm(bacaProp(e, "nama")));
+    const m = lod3Entity.get(e);
+    if (m) { e.show = ok && !lod3On; m.show = ok && lod3On && bangunan.show; }
+    else e.show = ok;
+    if (e.polygon) e.polygon.show = e.show;
+  }
+}
+
+
+// Baca ukuran model dari GLB (kotak pembatas dalam sumbu glTF: X, Y atas, Z)
+// FUNGSI ukurGlb: Membaca ukuran kotak pembatas model GLB
+async function ukurGlb(url) {
+  const buf = await (await fetch(url)).arrayBuffer();
+  const dv = new DataView(buf);
+  const n = dv.getUint32(12, true);
+  const j = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, n)));
+  const mul = (a, b) => { const o = new Array(16).fill(0);
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++)
+      for (let k = 0; k < 4; k++) o[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k]; return o; };
+  const lokal = nd => {
+    if (nd.matrix) return nd.matrix;
+    const t = nd.translation || [0, 0, 0], q = nd.rotation || [0, 0, 0, 1], s = nd.scale || [1, 1, 1];
+    const [x, y, z, w] = q;
+    return [
+      (1 - 2 * (y * y + z * z)) * s[0], 2 * (x * y + z * w) * s[0], 2 * (x * z - y * w) * s[0], 0,
+      2 * (x * y - z * w) * s[1], (1 - 2 * (x * x + z * z)) * s[1], 2 * (y * z + x * w) * s[1], 0,
+      2 * (x * z + y * w) * s[2], 2 * (y * z - x * w) * s[2], (1 - 2 * (x * x + y * y)) * s[2], 0,
+      t[0], t[1], t[2], 1];
+  };
+  const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+  const kunjungi = (i, induk) => {
+    const nd = j.nodes[i], m = mul(induk, lokal(nd));
+    if (nd.mesh !== undefined) for (const p of j.meshes[nd.mesh].primitives) {
+      const a = j.accessors[p.attributes.POSITION];
+      if (!a.min || !a.max) continue;
+      for (let k = 0; k < 8; k++) {
+        const v = [k & 1 ? a.max[0] : a.min[0], k & 2 ? a.max[1] : a.min[1], k & 4 ? a.max[2] : a.min[2]];
+        for (let d = 0; d < 3; d++) {
+          const val = m[d] * v[0] + m[4 + d] * v[1] + m[8 + d] * v[2] + m[12 + d];
+          mn[d] = Math.min(mn[d], val); mx[d] = Math.max(mx[d], val);
+        }
+      }
+    }
+    for (const c of nd.children || []) kunjungi(c, m);
+  };
+  const I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+  const sc = j.scenes[j.scene || 0];
+  for (const r of sc.nodes) kunjungi(r, I);
+  if (!isFinite(mn[0])) throw new Error("kotak pembatas GLB tidak terbaca");
+  return { mn, mx };
+}
+
+// Arah sumbu panjang footprint (bearing 0-180 searah jarum jam dari utara) dan panjang/lebarnya (m)
+// FUNGSI arahFootprint: Mencari arah, panjang, dan lebar footprint gedung
+function arahFootprint(positions) {
+  const kar = positions.map(p => Cesium.Cartographic.fromCartesian(p));
+  const lat0 = kar.reduce((a, c) => a + c.latitude, 0) / kar.length;
+  const lon0 = kar.reduce((a, c) => a + c.longitude, 0) / kar.length;
+  const R = 6378137;
+  const pts = kar.map(c => [(c.longitude - lon0) * Math.cos(lat0) * R, (c.latitude - lat0) * R]);
+  let terbaik = null;
+  for (let d = 0; d < 180; d += 0.5) {
+    const th = d * Math.PI / 180, cs = Math.cos(th), sn = Math.sin(th);
+    let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
+    for (const [x, y] of pts) {
+      const u = x * cs + y * sn, v = -x * sn + y * cs;
+      a0 = Math.min(a0, u); a1 = Math.max(a1, u); b0 = Math.min(b0, v); b1 = Math.max(b1, v);
+    }
+    const area = (a1 - a0) * (b1 - b0);
+    if (!terbaik || area < terbaik.area) terbaik = { area, d, pjg: a1 - a0, lbr: b1 - b0 };
+  }
+  // sumbu u ada pada sudut matematika d; sumbu v tegak lurus
+  let sudut = terbaik.d, panjang = terbaik.pjg, lebar = terbaik.lbr;
+  if (lebar > panjang) { sudut += 90; [panjang, lebar] = [lebar, panjang]; }
+  const bearing = (((90 - sudut) % 180) + 180) % 180;
+  return { bearing, panjang, lebar };
+}
+
+// FUNGSI pasangLod3: Memuat model LOD3 lalu mengatur posisi, putaran, dan skalanya
+async function pasangLod3(ds) {
+  const bagian = [];
+  for (const cfg of LOD3) {
+    const asli = ds.entities.values.find(e => e.polygon &&
+      norm(bacaProp(e, "nama")) === norm(cfg.nama));
+    if (!asli) { bagian.push("LOD3 '" + cfg.nama + "' tidak ditemukan di GeoJSON"); continue; }
+    try {
+      const h = asli.polygon.hierarchy.getValue(Cesium.JulianDate.now());
+      const bs = Cesium.BoundingSphere.fromPoints(h.positions);
+      const c = Cesium.Cartographic.fromCartesian(bs.center);
+      const posisi = Cesium.Cartesian3.fromRadians(c.longitude, c.latitude, (cfg.tinggi || 0) + (asli._dasar || 0));
+      let matriks, skala = cfg.skala, catatan = "";
+      if (cfg.rapikan) {
+        const fp = arahFootprint(h.positions);
+        const g = await ukurGlb(encodeURI(cfg.file));
+        const ex = g.mx[0] - g.mn[0], ez = g.mx[2] - g.mn[2];
+        // sumbu panjang model: otomatis (kotak terpanjang) atau paksa lewat cfg.sumbu = "x" / "z"
+        const sumbu = cfg.sumbu || (ex >= ez ? "x" : "z");
+        const panjangModel = sumbu === "x" ? ex : ez;
+        // Cesium memetakan glTF (x,y,z) -> timur=z, utara=x, atas=y
+        const bearingModel = sumbu === "x" ? 0 : 90;
+        const heading = fp.bearing - bearingModel + (cfg.heading || 0);
+        if (skala === "auto") skala = fp.panjang / panjangModel;
+        const cx = (g.mx[0] + g.mn[0]) / 2, cz = (g.mx[2] + g.mn[2]) / 2;
+        const hpr = new Cesium.HeadingPitchRoll(Cesium.Math.toRadians(heading), 0, 0);
+        matriks = Cesium.Transforms.headingPitchRollToFixedFrame(posisi, hpr);
+        matriks = Cesium.Matrix4.multiplyByUniformScale(matriks, skala, new Cesium.Matrix4());
+        // pusatkan kotak model di footprint dan letakkan dasarnya di tanah
+        matriks = Cesium.Matrix4.multiplyByTranslation(matriks,
+          new Cesium.Cartesian3(-cz, -cx, -g.mn[1]), new Cesium.Matrix4());
+        catatan = "; footprint " + fp.panjang.toFixed(0) + "x" + fp.lebar.toFixed(0) + " m, arah " +
+          fp.bearing.toFixed(0) + "°, model " + panjangModel.toFixed(1) + " m, heading " + heading.toFixed(0) + "°";
+      } else {
+        const hpr = new Cesium.HeadingPitchRoll(Cesium.Math.toRadians(cfg.heading || 0), 0, 0);
+        matriks = Cesium.Transforms.headingPitchRollToFixedFrame(posisi, hpr);
+      }
+      const model = await Cesium.Model.fromGltfAsync({
+        url: encodeURI(cfg.file), id: asli, scale: 1, modelMatrix: matriks
+      });
+      viewer.scene.primitives.add(model);
+      await new Promise(res => { if (model.ready) res(); else model.readyEvent.addEventListener(res); });
+      if (!cfg.rapikan) {
+        if (skala === "auto") skala = bs.radius / model.boundingSphere.radius;
+        model.scale = skala;
+        catatan = "; footprint r=" + bs.radius.toFixed(0) + " m, model r=" + model.boundingSphere.radius.toFixed(0) + " m";
+      }
+      model._awal = Cesium.Matrix4.clone(model.modelMatrix);
+      lod3Entity.set(asli, model);
+      bagian.push("LOD3: " + cfg.nama + " (skala " + Number(skala).toPrecision(3) + catatan + ")");
+    } catch (err) { bagian.push("LOD3 gagal: " + err); }
+  }
+  return bagian;
+}
+
+// ===== Info bangunan: foto + tautan (dari bangunan_info.json) =====
+let infoBgn = {};
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+// Foto bisa: nama file di folder foto/, tautan Google Drive (file/d/ID/...), ID Drive, atau URL gambar biasa
+// FUNGSI fotoUrl: Mengubah nama file atau tautan Drive menjadi alamat gambar
+function fotoUrl(x) {
+  x = String(x).trim();
+  const m = x.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]+)/);
+  if (m) return "https://drive.google.com/thumbnail?id=" + m[1] + "&sz=w1000";
+  if (/^[\w-]{25,}$/.test(x)) return "https://drive.google.com/thumbnail?id=" + x + "&sz=w1000";
+  if (/^https?:\/\//i.test(x)) return x;
+  return "foto/" + encodeURI(x);
+}
+// FUNGSI aman: Hanya mengizinkan tautan http/https
+function aman(u) { return /^https?:\/\//i.test(u) ? esc(u) : "#"; }
+// FUNGSI bangunDeskripsi: Menyusun isi kotak info saat gedung diklik
+function bangunDeskripsi(e) {
+  const p = e.properties ? e.properties.getValue(Cesium.JulianDate.now()) : {};
+  const nama = String(bacaProp(e, "nama") || "").trim();
+  const id = bacaProp(e, "id");
+  const inf = infoBgn[String(id)] || infoBgn[nama] || {};
+  let h = "";
+  const fotos = [].concat(inf.foto || []).filter(Boolean);
+  for (const f of fotos)
+    h += '<img src="' + esc(fotoUrl(f)) + '" style="width:100%;border-radius:4px;margin-bottom:6px" onerror="this.style.display=\'none\'">';
+  if (inf.deskripsi) h += "<p>" + esc(inf.deskripsi) + "</p>";
+  h += '<table class="cesium-infoBox-defaultTable"><tbody>';
+  for (const [k, v] of Object.entries(p))
+    h += "<tr><th>" + esc(k) + "</th><td>" + esc(v) + "</td></tr>";
+  h += "</tbody></table>";
+  const tautan = [];
+  const situs = inf.situs || inf.link || inf.wikipedia;   // satu kolom: situs resmi ATAU Wikipedia
+  if (situs) tautan.push([/wikipedia\.org/i.test(situs) ? "Wikipedia" : "Situs", situs]);
+  for (const t of inf.tautan || []) if (t && t.url) tautan.push([t.judul || t.url, t.url]);
+  if (!situs && nama && !/^gedung\s*\d*$/i.test(nama))
+    tautan.push(["Cari di Google", "https://www.google.com/search?q=" + encodeURIComponent(nama + " IKN Nusantara")]);
+  if (tautan.length) {
+    h += '<p style="margin-top:8px">';
+    h += tautan.map(t => '<a href="' + aman(t[1]) + '" target="_blank" rel="noopener" style="color:#7ec8ff">' + esc(t[0]) + " &#8599;</a>").join(" &nbsp;|&nbsp; ");
+    h += "</p>";
+  }
+  return h;
+}
+
+Cesium.GeoJsonDataSource.load("bangunan.geojson").then(async ds => {
+  bangunan = ds;
+  infoBgn = await fetch("bangunan_info.json").then(r => r.ok ? r.json() : {}).catch(() => ({}));
+  await viewer.dataSources.add(ds);
+  const tinggiList = [];
+  const adaTerrain = await terrainSiap;
+  for (const e of ds.entities.values) {
+    if (!e.polygon) continue;
+    const t = bacaTinggi(e);
+    if (t > 0) tinggiList.push(t);
+    e.polygon.perPositionHeight = false;
+    let bawah = 0, dasar = 0;   // bawah = tanah terendah, dasar = lantai gedung
+    if (adaTerrain) {
+      const hs = await sampelTanah(e.polygon.hierarchy.getValue(Cesium.JulianDate.now()).positions);
+      bawah = hs[0] - 1;                              // dinding diteruskan ke bawah agar tidak melayang
+      dasar = hs[hs.length - 1];                      // tanah tertinggi di footprint
+    }
+    e._dasar = dasar;
+    e._bawah = bawah;
+    e._t = t;
+    e.polygon.height = bawah;
+    e.polygon.extrudedHeight = dasar + t;
+    e.polygon.material = Cesium.Color.ORANGE;
+    e.polygon.outline = true;
+    e.polygon.outlineColor = Cesium.Color.BLACK;
+    e.name = bacaProp(e, "nama") || "Bangunan";
+    e.description = bangunDeskripsi(e);
+  }
+  terapkanTampilan();
+  const info = await pasangLod3(ds);
+  terapkanTampilan();
+  providerTerrain = adaTerrain ? viewer.terrainProvider : null;
+  aturTerrain();
+  status.innerHTML = ds.entities.values.length + " poligon, " + tinggiList.length + " punya tinggi" +
+    (tinggiList.length ? " (" + Math.min(...tinggiList) + " - " + Math.max(...tinggiList) + " m)" : "") +
+    "<br>Terrain 3D: " + (adaTerrain ? "aktif (dari DTM)" : "tidak ada (jalankan buat_terrain.py)") +
+    "<br>" + info.join("<br>");
+  viewer.flyTo(ds, { offset: new Cesium.HeadingPitchRange(0, Cesium.Math.toRadians(-30), 0) });
+}).catch(err => status.textContent = "Gagal memuat GeoJSON: " + err);
+
+document.getElementById("cOrtho").onchange = e => ortho.show = e.target.checked;
+document.getElementById("cBgn").onchange = e => {
+  if (!bangunan) return;
+  bangunan.show = e.target.checked;
+  for (const m of lod3Entity.values()) m.show = e.target.checked && document.getElementById("cLod3").checked;
+};
+document.getElementById("cLod3").onchange = terapkanTampilan;
+document.getElementById("min").oninput = e => {
+  const m = Number(e.target.value);
+  document.getElementById("vMin").textContent = m;
+  minTinggi = m;
+  terapkanTampilan();
+};
+
+// ===== Analisis raster (DTM / DSM / nDSM) =====
+// Tile dibuat dengan buat_tile_raster.py; folder web/dtm, web/dsm, web/ndsm
+const RASTER = {
+  dtm:  { grad: "#2b83ba,#abdda4,#ffffbf,#fdae61,#d7191c", nama: "DTM", satuan: "m (elevasi)" },
+  dsm:  { grad: "#2b83ba,#abdda4,#ffffbf,#fdae61,#d7191c", nama: "DSM", satuan: "m (elevasi)" },
+  ndsm: { grad: "#ffffb2,#fecc5c,#fd8d3c,#f03b20,#bd0026", nama: "nDSM", satuan: "m di atas tanah" },
+  hillshade: { grad: "#000,#fff", nama: "Hillshade", satuan: "bayangan relief" },
+  slope: { grad: "#1a9641,#a6d96a,#ffffc0,#fdae61,#d7191c,#820000", nama: "Slope", satuan: "derajat" }
+};
+let rasterInfo = {};
+fetch("raster_info.json").then(r => r.ok ? r.json() : {}).then(j => { rasterInfo = j; tampilLegenda(); }).catch(() => {});
+for (const k of Object.keys(RASTER)) {
+  const p = new Cesium.UrlTemplateImageryProvider({
+    url: k + "/{z}/{x}/{y}.png", minimumLevel: 14, maximumLevel: 18,
+    rectangle: Cesium.Rectangle.fromDegrees(116.69, -0.99, 116.74, -0.95)
+  });
+  p.errorEvent.addEventListener(e => { e.retry = false; });   // tile kosong/tidak ada: abaikan
+  RASTER[k].layer = viewer.imageryLayers.addImageryProvider(p);
+  RASTER[k].layer.show = false;
+  RASTER[k].layer.alpha = 0.75;
+}
+// FUNGSI tampilLegenda: Menampilkan legenda raster yang dipilih
+function tampilLegenda() {
+  const k = (document.querySelector('input[name=ras]:checked') || {}).value;
+  const el = document.getElementById("legenda");
+  if (!k) { el.innerHTML = ""; return; }
+  const r = RASTER[k], inf = rasterInfo[k];
+  el.innerHTML = '<div class="bar" style="background:linear-gradient(90deg,' + r.grad + ')"></div>' +
+    '<div class="lbl"><span>' + (inf ? inf[0] : "rendah") + '</span><span>' + r.satuan + '</span><span>' + (inf ? inf[1] : "tinggi") + '</span></div>' +
+    (k === "ndsm" ? "<div>nDSM = DSM &minus; DTM</div>" : "") +
+    (k === "slope" ? "<div>0&deg; datar, 60&deg;+ curam</div>" : "");
+}
+// FUNGSI pilihRaster: Menyalakan satu layer raster dan mematikan yang lain
+function pilihRaster(k) {
+  for (const n of Object.keys(RASTER)) RASTER[n].layer.show = (n === k);
+  const rb = document.querySelector('input[name=ras][value="' + k + '"]');
+  if (rb) rb.checked = true;
+  tampilLegenda();
+}
+document.querySelectorAll("input[name=ras]").forEach(r => r.onchange = () => pilihRaster(r.value));
+document.getElementById("opRas").oninput = e => {
+  for (const n of Object.keys(RASTER)) RASTER[n].layer.alpha = e.target.value / 100;
+};
+
+// ===== Toggle terrain, warna hitam putih, dan koreksi tinggi bangunan =====
+let providerTerrain = null;
+const rata = new Cesium.EllipsoidTerrainProvider();
+// FUNGSI aturTerrain: Menyalakan/mematikan terrain dan menyesuaikan tinggi gedung serta model
+function aturTerrain() {
+  const on = $id("cTerrain").checked, naik = Number($id("naik").value);
+  $id("vNaik").textContent = naik;
+  if (providerTerrain) {
+    const p = on ? providerTerrain : rata;
+    if (viewer.terrainProvider !== p) viewer.terrainProvider = p;
+  }
+  const pakai = on && !!providerTerrain;
+  if (bangunan) for (const e of bangunan.entities.values) {
+    if (!e.polygon) continue;
+    e.polygon.height = pakai ? e._bawah : 0;
+    e.polygon.extrudedHeight = (pakai ? e._dasar + naik : 0) + e._t;
+    const m = lod3Entity.get(e);
+    if (m) {
+      const asal = Cesium.Matrix4.getTranslation(m._awal, new Cesium.Cartesian3());
+      const atas = Cesium.Ellipsoid.WGS84.geodeticSurfaceNormal(asal, new Cesium.Cartesian3());
+      Cesium.Cartesian3.multiplyByScalar(atas, pakai ? naik : -e._dasar, atas);
+      Cesium.Cartesian3.add(asal, atas, atas);
+      m.modelMatrix = Cesium.Matrix4.setTranslation(m._awal, atas, new Cesium.Matrix4());
+    }
+  }
+  aturKontur();
+}
+// Label angka kontur indeks: cari titik tempat terrain memotong kelipatan 25 m
+const labelKontur = new Cesium.CustomDataSource("labelKontur");
+viewer.dataSources.add(labelKontur);
+let labelDibuat = false;
+// FUNGSI buatLabelKontur: Menempatkan label angka pada kontur indeks
+async function buatLabelKontur() {
+  if (labelDibuat || !providerTerrain) return;
+  labelDibuat = true;
+  const W = 116.69, S = -0.99, d = 0.001, nx = 50, ny = 40, grid = [], ada = [];
+  for (let j = 0; j <= ny; j++)           // per baris agar browser tidak kewalahan
+    grid.push(await Promise.all(Array.from({ length: nx + 1 }, (_, i) => tinggiTanah(W + i * d, S + j * d))));
+  const cek = (i, j, i2, j2) => {
+    if (i2 > nx || j2 > ny) return;
+    const a = grid[j][i], b = grid[j2][i2];
+    if (a === TERRAIN.fallback || b === TERRAIN.fallback) return;   // tidak ada data
+    const level = Math.ceil(Math.min(a, b) / 25) * 25;
+    if (level > Math.max(a, b) || a === b) return;
+    const f = (level - a) / (b - a);
+    const lon = W + (i + (i2 - i) * f) * d, lat = S + (j + (j2 - j) * f) * d;
+    // jarak minimal antar label berangka sama, sekitar 300 m
+    if (ada.some(p => p[2] === level && Math.hypot(p[0] - lon, p[1] - lat) < 0.0027)) return;
+    ada.push([lon, lat, level]);
+    labelKontur.entities.add({
+      position: Cesium.Cartesian3.fromDegrees(lon, lat, level + 2),
+      label: { text: level + " m", font: "bold 13px sans-serif",
+        fillColor: Cesium.Color.fromCssColorString("#5c2e0b"),
+        outlineColor: Cesium.Color.WHITE, outlineWidth: 4,
+        style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+        disableDepthTestDistance: 1500,
+        distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 6000) }
+    });
+  };
+  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { cek(i, j, i + 1, j); cek(i, j, i, j + 1); }
+}
+// FUNGSI aturKontur: Menampilkan kontur 5 m, kontur indeks 25 m, dan labelnya
+function aturKontur() {
+  labelKontur.show = $id("cTerrain").checked && $id("cKontur").checked;
+  if (labelKontur.show) buatLabelKontur();
+  const on = $id("cTerrain").checked;
+  $id("cKontur").disabled = !on;
+  if (!on || !$id("cKontur").checked) { viewer.scene.globe.material = undefined; return; }
+  const mat = new Cesium.Material({ fabric: {
+    materials: { biasa: { type: "ElevationContour" }, indeks: { type: "ElevationContour" } },
+    components: {
+      diffuse: "indeks.alpha == 0.0 ? biasa.diffuse : indeks.diffuse",
+      alpha: "max(indeks.alpha, biasa.alpha)"
+    }
+  }, translucent: false });
+  Object.assign(mat.materials.biasa.uniforms,
+    { spacing: 5, width: 1, color: Cesium.Color.fromCssColorString("#d9a066") });
+  Object.assign(mat.materials.indeks.uniforms,
+    { spacing: 25, width: 3, color: Cesium.Color.fromCssColorString("#8b4513") });
+  viewer.scene.globe.material = mat;
+}
+// FUNGSI $id: Jalan pintas document.getElementById
+function $id(i) { return document.getElementById(i); }
+$id("cTerrain").onchange = aturTerrain;
+$id("cKontur").onchange = aturKontur;
+$id("naik").oninput = aturTerrain;
+
+// ===== Data lingkungan =====
+const LAT = -0.973, LON = 116.709;   // kira-kira pusat area data
+const ADM4 = "64.09.04.2004";   // Desa Bumi Harapan, Kec. Sepaku
+const $ = id => document.getElementById(id);
+
+// FUNGSI ambil: Mengambil data JSON dari API
+async function ambil(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return r.json();
+}
+
+// FUNGSI grafik: Membuat grafik garis SVG 24 jam
+function grafik(judul, waktu, nilai, mulai, warna) {
+  let i = waktu.findIndex(t => t >= mulai.slice(0, 13));
+  const d = nilai.slice(i, i + 24).map((v, k) => [k, v]).filter(x => x[1] != null);
+  if (d.length < 2) return judul + ": tidak ada data";
+  const v = d.map(x => x[1]), lo = Math.min(...v), hi = Math.max(...v);
+  const pts = d.map(([k, y]) => (k / 23 * 260) + "," + (80 - (y - lo) / ((hi - lo) || 1) * 70)).join(" ");
+  return `<div>${judul}, 24 jam (min ${lo}, maks ${hi})</div>
+    <svg viewBox="0 0 260 90" preserveAspectRatio="none"><polyline fill="none" stroke="${warna}" stroke-width="2" points="${pts}"/></svg>`;
+}
+
+const titik = viewer.entities.add({
+  name: "Indikator lingkungan",
+  position: Cesium.Cartesian3.fromDegrees(LON, LAT, 150),
+  point: { pixelSize: 18, color: Cesium.Color.GRAY, outlineWidth: 2 },
+  label: { text: "AQI -", font: "14px sans-serif", pixelOffset: new Cesium.Cartesian2(0, -24), showBackground: true }
+});
+
+// FUNGSI perbarui: Memperbarui data cuaca dan kualitas udara
+async function perbarui() {
+  const q = `latitude=${LAT}&longitude=${LON}&timezone=auto&forecast_days=3`;
+  try {
+    const w = await ambil(`https://api.open-meteo.com/v1/forecast?${q}&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,wind_direction_10m&hourly=temperature_2m`);
+    const c = w.current;
+    $("cuaca").innerHTML = `Suhu ${c.temperature_2m} °C<br>Kelembapan ${c.relative_humidity_2m}%<br>Hujan ${c.precipitation} mm<br>Angin ${c.wind_speed_10m} km/jam<br>Arah angin ${c.wind_direction_10m}°`;
+    $("g1").innerHTML = grafik("Suhu (°C)", w.hourly.time, w.hourly.temperature_2m, c.time, "#e8590c");
+  } catch (e) { $("cuaca").textContent = "Gagal memuat: " + e.message; }
+  try {
+    const a = await ambil(`https://air-quality-api.open-meteo.com/v1/air-quality?${q}&current=pm2_5,pm10,us_aqi&hourly=pm2_5`);
+    const c = a.current, n = c.us_aqi;
+    const [teks, warna] = n == null ? ["Tidak ada data", "GRAY"] : n <= 50 ? ["Baik", "LIME"] : n <= 100 ? ["Sedang", "YELLOW"] : n <= 150 ? ["Tidak sehat bagi kelompok sensitif", "ORANGE"] : ["Tidak sehat", "RED"];
+    $("udara").innerHTML = `PM2.5 ${c.pm2_5} µg/m³<br>PM10 ${c.pm10} µg/m³<br>US AQI ${n} (${teks})`;
+    titik.point.color = Cesium.Color[warna];
+    titik.label.text = "AQI " + (n ?? "-");
+    $("g2").innerHTML = grafik("PM2.5 (µg/m³)", a.hourly.time, a.hourly.pm2_5, c.time, "#1c7ed6");
+  } catch (e) { $("udara").textContent = "Gagal memuat: " + e.message; }
+  await perbaruiBmkg();
+  $("upd").textContent = "Terakhir diperiksa: " + new Date().toLocaleString("id-ID");
+}
+
+// ===== Prakiraan BMKG =====
+// Alamat lama api.bmkg.go.id/publik/prakiraan-cuaca sekarang redirect ke alamat di bawah.
+// Kalau browser memblokir (CORS), dipakai cadangan bmkg.json dari ambil_bmkg.py.
+const BMKG_URL = "https://www.bmkg.go.id/publik/cuaca/" + ADM4;
+let bmkgTerakhir = 0;   // BMKG update 2x sehari, cukup diambil tiap 1 jam
+// FUNGSI perbaruiBmkg: Mengambil prakiraan BMKG (langsung, lalu cadangan file lokal)
+async function perbaruiBmkg() {
+  if (!ADM4 || Date.now() - bmkgTerakhir < 60 * 60 * 1000) return;
+  let b = null, sumber = "", galat = [];
+  for (const [url, nama] of [[BMKG_URL, "langsung"], ["bmkg.json?t=" + Date.now(), "file bmkg.json"]]) {
+    try { b = await ambil(url); sumber = nama; break; }
+    catch (e) { galat.push(nama + ": " + e.message); }
+  }
+  try {
+    if (!b) throw new Error(galat.join("; "));
+    const daftar = (b.data && b.data[0] && b.data[0].cuaca || []).flat()
+      .sort((p, q) => new Date(p.datetime) - new Date(q.datetime));
+    if (!daftar.length) throw new Error("data prakiraan kosong");
+    const kini = Date.now();
+    // ambil slot prakiraan terdekat (yang sedang berjalan atau berikutnya)
+    const x = daftar.filter(f => new Date(f.datetime).getTime() <= kini).pop() || daftar[0];
+    $("bmkg").innerHTML = `<b>Prakiraan BMKG</b><div>${esc(x.local_datetime)}<br>${esc(x.weather_desc)}, ${esc(x.t)} °C, kelembapan ${esc(x.hu)}%<br>Angin ${esc(x.ws)} km/jam dari ${esc(x.wd)}</div>`;
+    $("srcB").textContent = ", BMKG (Badan Meteorologi, Klimatologi, dan Geofisika)" + (sumber === "langsung" ? "" : " via " + sumber);
+    bmkgTerakhir = Date.now();
+  } catch (e) {
+    $("bmkg").textContent = "BMKG gagal dimuat (" + e.message + "). Jalankan ambil_bmkg.py agar bmkg.json tersedia.";
+  }
+}
+$("env").style.display = $("cEnv").checked ? "block" : "none";
+$("cEnv").onchange = e => $("env").style.display = e.target.checked ? "block" : "none";
+$("cTitik").onchange = e => titik.show = e.target.checked;
+perbarui();
+setInterval(perbarui, 10 * 60 * 1000);
+
+
+// titik indikator AQI: 150 m di atas tanah
+terrainSiap.then(async ok => {
+  if (ok) titik.position = Cesium.Cartesian3.fromDegrees(LON, LAT, (await tinggiTanah(LON, LAT)) + 150);
+});
+
+// ===== Cari gedung & koordinat =====
+const posisiGedung = e => e.polygon.hierarchy.getValue(Cesium.JulianDate.now()).positions;
+$id("cariNama").onfocus = () => {
+  if (!bangunan) return;
+  const nama = new Set(bangunan.entities.values.map(e => bacaProp(e, "nama")).filter(Boolean));
+  $id("daftarNama").innerHTML = [...nama].sort().map(n => '<option value="' + esc(n) + '">').join("");
+};
+$id("cariNama").onchange = ev => {
+  const q = norm(ev.target.value);
+  if (!q || !bangunan) return;
+  const daftar = bangunan.entities.values.filter(e => e.polygon);
+  const e = daftar.find(e => norm(bacaProp(e, "nama")) === q) || daftar.find(e => norm(bacaProp(e, "nama")).includes(q));
+  $id("pesanCari").textContent = e ? "" : "Gedung tidak ditemukan";
+  if (!e) return;
+  viewer.selectedEntity = e;
+  viewer.camera.flyToBoundingSphere(Cesium.BoundingSphere.fromPoints(posisiGedung(e)),
+    { offset: new Cesium.HeadingPitchRange(0, Cesium.Math.toRadians(-35), 400) });
+};
+let pin;
+$id("cariKoor").onchange = async ev => {
+  const a = (ev.target.value.match(/-?\d+(\.\d+)?/g) || []).map(Number);
+  const [lat, lon] = a;
+  const sah = a.length === 2 && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
+  $id("pesanCari").textContent = sah ? "" : "Format: lintang, bujur (desimal, pakai titik)";
+  if (!sah) return;
+  const h = providerTerrain && $id("cTerrain").checked ? await tinggiTanah(lon, lat) : 0;
+  if (pin) viewer.entities.remove(pin);
+  const posisi = Cesium.Cartesian3.fromDegrees(lon, lat, h + 2);
+  pin = viewer.entities.add({ name: lat + ", " + lon, position: posisi,
+    point: { pixelSize: 12, color: Cesium.Color.RED, outlineColor: Cesium.Color.WHITE, outlineWidth: 2,
+      disableDepthTestDistance: Number.POSITIVE_INFINITY } });
+  viewer.camera.flyToBoundingSphere(new Cesium.BoundingSphere(posisi, 10),
+    { offset: new Cesium.HeadingPitchRange(0, Cesium.Math.toRadians(-45), 500) });
+};
+
+// ===== Koordinat kursor =====
+new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas).setInputAction(m => {
+  const sinar = viewer.camera.getPickRay(m.endPosition);
+  const p = sinar && viewer.scene.globe.pick(sinar, viewer.scene);
+  if (!p) return;
+  const c = Cesium.Cartographic.fromCartesian(p);
+  $id("koor").textContent = "Lintang " + Cesium.Math.toDegrees(c.latitude).toFixed(6) +
+    " | Bujur " + Cesium.Math.toDegrees(c.longitude).toFixed(6) +
+    (providerTerrain && $id("cTerrain").checked ? " | Elevasi " + c.height.toFixed(1) + " m" : "");
+}, Cesium.ScreenSpaceEventType.MOUSE_MOVE);
+
+// ===== Bayangan matahari =====
+// FUNGSI aturBayang: Mengatur waktu matahari dan bayangan
+function aturBayang() {
+  const on = $id("cBayang").checked, j = Number($id("jam").value);
+  const teks = String(Math.floor(j)).padStart(2, "0") + ":" + String((j % 1) * 60).padStart(2, "0");
+  $id("vJam").textContent = teks;
+  viewer.shadows = on;
+  viewer.scene.globe.enableLighting = on;
+  viewer.terrainShadows = on ? Cesium.ShadowMode.RECEIVE_ONLY : Cesium.ShadowMode.DISABLED;
+  viewer.shadowMap.size = 2048;
+  if (bangunan) for (const e of bangunan.entities.values)
+    if (e.polygon) e.polygon.shadows = Cesium.ShadowMode.ENABLED;
+  const waktu = on && $id("tgl").value ? new Date($id("tgl").value + "T" + teks + ":00+08:00") : new Date();
+  viewer.clock.shouldAnimate = false;
+  viewer.clock.currentTime = Cesium.JulianDate.fromDate(waktu);
+}
+$id("cBayang").onchange = $id("jam").oninput = $id("tgl").onchange = aturBayang;
+
+// ===== Genangan (perkiraan dari elevasi, bukan model hidrologi) =====
+const air = viewer.entities.add({ show: false, rectangle: {
+  coordinates: Cesium.Rectangle.fromDegrees(116.69, -0.99, 116.74, -0.95),
+  height: 20, material: Cesium.Color.DODGERBLUE.withAlpha(0.55) } });
+// FUNGSI aturBanjir: Mengatur muka air dan menandai gedung terdampak
+function aturBanjir() {
+  const on = $id("cBanjir").checked && $id("cTerrain").checked && !!providerTerrain;
+  const h = Number($id("air").value);
+  $id("vAir").textContent = h;
+  air.rectangle.height = h;
+  air.show = on;
+  let n = 0;
+  if (bangunan) for (const e of bangunan.entities.values) {
+    if (!e.polygon) continue;
+    const kena = on && e._bawah + 1 < h;   // _bawah + 1 = tanah terendah footprint
+    if (kena) n++;
+    if (!e._warna) e._warna = e.polygon.material;
+    e.polygon.material = kena ? Cesium.Color.BLUE : e._warna;
+  }
+  $id("infoAir").textContent = on ? n + " gedung terdampak" :
+    ($id("cBanjir").checked ? "Aktifkan Terrain 3D" : "");
+}
+$id("cBanjir").onchange = $id("air").oninput = aturBanjir;
+$id("cTerrain").addEventListener("change", aturBanjir);
+fetch("raster_info.json").then(r => r.ok ? r.json() : null).then(j => {
+  if (!j || !j.dtm) return;
+  const [lo, hi] = j.dtm.map(Number);
+  if (!Number.isFinite(lo) || !Number.isFinite(hi)) return;
+  Object.assign($id("air"), { min: Math.floor(lo), max: Math.ceil(hi), value: Math.floor(lo + (hi - lo) * 0.1) });
+  $id("vAir").textContent = $id("air").value;
+}).catch(() => {});
+</script>
+</body>
+</html>
